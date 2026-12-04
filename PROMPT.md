@@ -52,7 +52,7 @@
 额外资源：
 
 - 字体：Source Han Serif CN（SIL OFL）Regular / SemiBold，按页面用字用 `fonttools` 子集化成 woff2；Cormorant Garamond Italic 也本地化。
-- 音乐：**Chopin — Nocturne Op.9 No.2**，选用 Wikimedia Commons 上 Public Domain / CC0 的录音（约 4:36），转 128kbps MP3，自托管为 `assets/audio/nocturne.mp3`，页脚标注 `Music — Chopin, Nocturne Op.9 No.2 · Public Domain`。
+- 音乐：**Chopin — Nocturne Op.9 No.2**，选用 Wikimedia Commons 上 Public Domain / CC0 的录音（约 4:36），转 96kbps MP3，自托管为 `assets/audio/nocturne-96.mp3`，页脚标注 `Music — Chopin, Nocturne Op.9 No.2 · Public Domain`。首次加载用 3 秒准备页争取缓冲；若未自动起播，准备页提供「点此开启音乐」，顶部声音开关兜底。
 
 画廊共 **9 个瞬间**（7 张照片 + 2 条视频），顺序按上表；其余 4 张原图已删除，页面与 `assets/` 中的对应派生图也已移除。
 
@@ -66,7 +66,8 @@
   - 主标题两行：`有一封信，` / `只给你看。`
   - 副标题：`没有别人，没有转发。` / `只有你，和我想说很久的话。`
   - 按钮：`点亮它` + 小字 `START`；下方 `建议戴上耳机 · 点击后开始`
-- 点击按钮：光带扫过，gate 淡出；**同时启动背景音乐**（必须在这个用户手势里调用 `audio.play()`）；进入第 1 幕，页面滚动暂时锁定。
+- 点击按钮：光带扫过，gate 淡出；**同时启动背景音乐**（必须在这个用户手势里调用 `audio.play()`）；进入 3 秒准备页（3→2→1 + 进度线），期间预加载画廊图片、视频海报和音频；600ms 后音乐若仍未播放，显示「点此开启音乐」。倒数结束进入第 1 幕，页面滚动锁定。
+- 3 秒准备页的底色与 gate 一致，不要放图片，避免首屏再抢带宽；准备页只负责「等」和「开启音乐」。
 
 ### 01 · 一个赞｜2026.08.18
 
@@ -202,7 +203,7 @@
 ## 九、音乐
 
 - 曲目：Chopin《Nocturne Op.9 No.2》，Public Domain/CC0 录音，自托管 MP3。
-- 进入页面时静音等待；点击「点亮它」后从 0 渐入到 0.32，约 4s；循环播放。
+- 进入页面时静音等待；点击「点亮它」后从 0 渐入到 0.32，约 4s；循环播放。首次点击后先显示 3 秒准备页，给 96k MP3 和画廊资源留缓冲；准备页检测到未播放时显示「点此开启音乐」，进入后右上角仍有声音开关。
 - 右上角声音开关：播放/暂停、动态均衡器条、`aria-pressed`；切后台自动暂停，回前台恢复。
 - 终章（奶油色）里也保留一个「声音 · 开/关」文字按钮，避免进入终章后无法静音。
 - 灯箱播放视频时 BGM 自动降到 0.08，关闭恢复到 0.32。
@@ -213,7 +214,8 @@
 ## 十、性能、可访问性、代码约束
 
 - 无框架；CSS/JS 内联；不请求外网。
-- 图片 `loading="lazy"`（首屏除外）、`decoding="async"`；视频 `preload="metadata"`；音频 `preload="none"`。
+- 首次点击后的 3 秒准备页里预加载 `GALLERY` 所有图片、视频海报和 BGM（`new Image()` + 视频 `preload="auto"`）；音频 96kbps、`preload="metadata"`，点击时 `load()` + `play()`。
+- 图片 `loading="lazy"`（首屏除外）、`decoding="async"`；画廊图片未完成时用卡片主色占位，加载完成 0.55s 渐显，避免灰色块；视频 `preload="auto"`（准备页期间），播放仍由 IntersectionObserver 控制。
 - IntersectionObserver 做入场、计数、视频播放；滚动监听用 rAF 节流。
 - canvas 粒子按 devicePixelRatio 缩放；触屏/减动效时减少或关闭。
 - 语义标签、`aria-label`、`aria-pressed`、`aria-live`、焦点管理、`<dialog>`。
@@ -231,7 +233,7 @@ const CONFIG = {
   myName: "想陪你很久的人",    // 信末落款
   commentText: "想谈这样的，浪漫", // 她当时那条评论
   commentLikes: 327,           // 评论区点赞数示意
-  bgm: "assets/audio/nocturne.mp3"
+  bgm: "assets/audio/nocturne-96.mp3"
 };
 ```
 
@@ -240,7 +242,8 @@ const CONFIG = {
 ## 十二、验收清单
 
 - [ ] 双击 `index.html` 可离线打开；无 404、无控制台报错。
-- [ ] 点击「点亮它」后音乐开始，右上角开关能暂停/恢复。
+- [ ] 点击「点亮它」后出现 3 秒准备页；音乐开始，未起播时准备页的「点此开启音乐」可用；右上角开关能暂停/恢复。
+- [ ] 准备页会预加载画廊图片/视频海报；进入画廊时图片有暖色占位并渐显，不是大面积灰块。
 - [ ] 不点赞第 1 幕不会直接滚走；点击心形或下滑会点赞，点赞后计数 327→328、七段文字出现、页面解锁。
 - [ ] 第 2 幕数字最终等于真实天数（当前 108）；时间线出现。
 - [ ] 画廊可拖拽/滑动；灯箱可开合、左右切换、视频可播；横屏视频方向正确（不是歪的）。
@@ -366,4 +369,4 @@ const CONFIG = {
 2. 昵称已填 `@美女无敌宋`；要改就改 `CONFIG.herName`，`myName` 是信末落款。
 3. 任何文案都可以改，但改完如果出现生僻字，重新做一次字体子集化（或让系统宋体兜底）。
 4. 发布到 GitHub：仓库名 `sssss`（账号 `MyJackCat`，地址 `https://github.com/MyJackCat/sssss`）；只上传 `index.html` + `assets/`（`images/` 原图与 `heart-tree/` 已写进 `.gitignore`，不要公开原图）；GitHub Pages 选 `main` / root，页面地址 `https://myjackcat.github.io/sssss/`。`heart-tree/` 是另一个仓库 `heartTree` 的页面，不参与本页。
-5. 想换背景音乐：替换 `assets/audio/nocturne.mp3`，保留文件名即可；或把 `CONFIG.bgm` 指向新文件。
+5. 想换背景音乐：替换 `assets/audio/nocturne-96.mp3`，保留文件名即可；或把 `CONFIG.bgm` 指向新文件。
