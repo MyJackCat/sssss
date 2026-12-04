@@ -999,10 +999,6 @@ body.accepted #flash{animation:flash 1.5s var(--ease) forwards}
       img.decoding = "async";
       img.src = src;
     });
-    $$("video", rail).forEach(v => {
-      v.preload = "auto";
-      try { v.load(); } catch (err) {}
-    });
   }
 
   function finishCountdown() {
@@ -1016,6 +1012,15 @@ body.accepted #flash{animation:flash 1.5s var(--ease) forwards}
     setTimeout(() => {
       countdown.classList.remove("on", "leaving");
       if (likeBtn) likeBtn.focus({ preventScroll: true });
+      if (!musicOn) {
+        bgm.play().then(() => {
+          musicOn = true;
+          bgm.volume = 0.32;
+          updateSound();
+        }).catch(() => {
+          showToast("音乐还没开启，点右上角声音");
+        });
+      }
     }, 700);
   }
 
@@ -1048,8 +1053,8 @@ body.accepted #flash{animation:flash 1.5s var(--ease) forwards}
     $(".topbar").inert = true;
     $(".chapters").inert = true;
     gate.setAttribute("aria-hidden", "true");
-    preloadMedia();
     startMusic().then(updateCountdownMusic);
+    preloadMedia();
     window.scrollTo(0, 0);
     runCountdown();
     setTimeout(() => {
@@ -1083,24 +1088,32 @@ body.accepted #flash{animation:flash 1.5s var(--ease) forwards}
     if (!bgm) return;
     try {
       bgm.preload = "auto";
-      bgm.load();
-      bgm.volume = 0;
+      bgm.volume = 0.30;
       await bgm.play();
       musicOn = true;
       updateSound();
-      fadeMusic(0.32, 4200);
+      fadeMusic(0.32, 1200);
     } catch (err) {
       musicOn = false;
       updateSound();
     }
   }
+
+  bgm.addEventListener("pause", () => {
+    if (!musicOn || document.hidden) return;
+    setTimeout(() => {
+      if (musicOn && !document.hidden && bgm.paused) {
+        bgm.play().catch(() => {});
+      }
+    }, 300);
+  });
   async function toggleSound() {
     if (musicOn) {
       bgm.pause();
       musicOn = false;
     } else {
       try {
-        bgm.volume = Math.min(0.32, bgm.volume || 0.32);
+        bgm.volume = 0.30;
         await bgm.play();
         musicOn = true;
         fadeMusic(0.32, 1200);
